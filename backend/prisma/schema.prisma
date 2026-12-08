@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleType {
+  ADMIN
+  TECHNICIAN
+  SOLICITANT
+}
+
+enum ReportStatus {
+  PENDING
+  IN_PROGRESS
+  WAITING_PARTS
+  RESOLVED
+  CANCELLED
+}
+
+enum PriorityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  password      String
+  fullName      String
+  role          RoleType     @default(SOLICITANT)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  reportsCreated Report[]    @relation("ReportCreator")
+  reportsAssigned Report[]   @relation("ReportTechnician")
+  logs          ReportLog[]
+  attachments   Attachment[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reports     Report[]
+
+  @@map("categories")
+}
+
+model Location {
+  id          String   @id @default(uuid())
+  building    String
+  roomOrArea  String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reports     Report[]
+
+  @@map("locations")
+}
+
+model Report {
+  id           String        @id @default(uuid())
+  title        String
+  description  String
+  status       ReportStatus  @default(PENDING)
+  priority     PriorityLevel @default(MEDIUM)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  creatorId    String
+  creator      User          @relation("ReportCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+
+  technicianId String?
+  technician   User?         @relation("ReportTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+
+  categoryId   String
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  locationId   String
+  location     Location      @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  logs         ReportLog[]
+  attachments  Attachment[]
+
+  @@map("reports")
+}
+
+model ReportLog {
+  id           String       @id @default(uuid())
+  action       String
+  previousStatus ReportStatus?
+  newStatus    ReportStatus?
+  comment      String?
+  createdAt    DateTime     @default(now())
+
+  reportId     String
+  report       Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("report_logs")
+}
+
+model Attachment {
+  id          String   @id @default(uuid())
+  fileUrl     String
+  fileName    String
+  fileType    String
+  createdAt   DateTime @default(now())
+
+  reportId    String
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  uploaderId  String
+  uploader    User     @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  @@map("attachments")
+}
+

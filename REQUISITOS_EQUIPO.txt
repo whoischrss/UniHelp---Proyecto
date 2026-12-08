@@ -1,0 +1,49 @@
+# Guía rápida de configuración y dependencias para UniHelp (Backend)
+
+Este archivo contiene los pasos y requerimientos exactos que tu compañero de equipo necesita ejecutar para levantar el entorno backend y la base de datos del proyecto **UniHelp**.
+
+---
+
+## 1. Requisitos previos en el equipo
+Asegúrate de tener instalado en tu computadora:
+- **Node.js** (Versión 18.x o superior) -> Verificar con: `node -v`
+- **Docker y Docker Compose** -> Verificar con: `docker --version` y `docker compose version`
+
+---
+
+## 2. Pasos de instalación y configuración
+
+Abre una terminal en la raíz del proyecto y ejecuta los siguientes comandos en orden:
+
+### Paso 1: Levantar la Base de Datos (PostgreSQL en Docker)
+```bash
+docker compose up -d
+```
+*(Esto descargará y levantará PostgreSQL en el puerto `5432` con las credenciales por defecto).*
+
+### Paso 2: Instalar dependencias del Backend
+Entra a la carpeta del backend e instala las dependencias (incluyendo soporte legacy para peer-deps si fuera necesario):
+```bash
+cd backend
+npm install --legacy-peer-deps
+```
+
+### Paso 3: Configurar variables de entorno (.env)
+Crea un archivo denominado `.env` dentro de la carpeta `backend/` con el siguiente contenido exacto:
+```env
+DATABASE_URL="postgresql://unihelp_user:unihelp_password@localhost:5432/unihelp_db?schema=public"
+PORT=3000
+JWT_SECRET="unihelp_super_secret_jwt_key_2026"
+```
+
+### Paso 4: Sincronizar la Base de Datos con Prisma y generar el cliente
+```bash
+npx prisma7 db push
+npx prisma7 generate
+```
+
+### Paso 5: Iniciar el servidor backend en modo desarrollo
+```bash
+npm run start:dev
+```
+*(El servidor estará corriendo en `http://localhost:3000`).*
