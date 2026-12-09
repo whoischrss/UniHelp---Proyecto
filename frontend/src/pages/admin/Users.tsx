@@ -5,22 +5,23 @@ import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../lib/useFetch';
 import { ROLE_LABEL } from '../../lib/labels';
 import { Alert, Loading } from '../../components/Feedback';
+import { useToast } from '../../components/Toast';
+import { IconPlus } from '../../components/Icons';
 
 const ROLES: Role[] = ['SOLICITANT', 'TECHNICIAN', 'ADMIN'];
 
 export function Users() {
   const { user: me } = useAuth();
   const { data, error, loading, reload } = useFetch<User[]>('/users');
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const toast = useToast();
 
   async function update(u: User, patch: Partial<Pick<User, 'role' | 'isActive'>>, ok: string) {
-    setMsg(null);
     try {
       await api.patch(`/users/${u.id}`, patch);
-      setMsg({ tone: 'ok', text: ok });
+      toast('ok', ok);
       reload();
     } catch (e) {
-      setMsg({ tone: 'error', text: errorMessage(e) });
+      toast('error', errorMessage(e));
     }
   }
 
@@ -29,11 +30,10 @@ export function Users() {
       <header className="page-head">
         <div>
           <h1>Usuarios</h1>
-          <p className="muted">Da de alta técnicos y administradores, cambia roles o desactiva cuentas.</p>
+          <p className="lede">Da de alta técnicos y administradores, cambia roles o desactiva cuentas.</p>
         </div>
       </header>
-      <NewUserForm onCreated={(u) => { setMsg({ tone: 'ok', text: `Cuenta creada para ${u.fullName}.` }); reload(); }} />
-      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+      <NewUserForm onCreated={(u) => { toast('ok', `Cuenta creada para ${u.fullName}.`); reload(); }} />
       <Alert>{error}</Alert>
       {loading && !data ? <Loading /> : (
         <div className="table-wrap">
@@ -87,7 +87,7 @@ function NewUserForm({ onCreated }: { onCreated: (u: User) => void }) {
       setError(errorMessage(err));
     }
   }
-  if (!open) return <p><button className="btn btn-primary" onClick={() => setOpen(true)}>Crear cuenta</button></p>;
+  if (!open) return <p><button className="btn btn-signal" onClick={() => setOpen(true)}><IconPlus size={18} /> Crear cuenta</button></p>;
   return (
     <form className="panel form" onSubmit={submit}>
       <h2 className="panel-title">Nueva cuenta</h2>

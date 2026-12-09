@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import type { Role } from './api/types';
 import { homeFor } from './lib/routes';
 import { Layout } from './components/Layout';
+import { ToastProvider } from './components/Toast';
 import { Loading } from './components/Feedback';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
@@ -37,6 +38,7 @@ function Home() {
 
 export default function App() {
   return (
+    <ToastProvider>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -55,5 +57,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </ToastProvider>
   );
 }

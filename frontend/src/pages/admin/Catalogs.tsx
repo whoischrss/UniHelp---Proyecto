@@ -2,50 +2,49 @@ import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api/client';
 import type { Category, Location } from '../../api/types';
 import { useFetch } from '../../lib/useFetch';
-import { Alert } from '../../components/Feedback';
+import { useToast } from '../../components/Toast';
+import { CategoryIcon } from '../../components/Icons';
 
-type Msg = { tone: 'ok' | 'error'; text: string } | null;
+type Notify = (tone: 'ok' | 'error', text: string) => void;
 
 export function Catalogs() {
-  const [msg, setMsg] = useState<Msg>(null);
+  const toast = useToast();
   return (
     <section>
       <header className="page-head">
         <div>
-          <h1>Categorías y ubicaciones</h1>
-          <p className="muted">Lo que los solicitantes eligen al reportar una falla.</p>
+          <h1>Categorías y lugares</h1>
+          <p className="lede">Lo que los solicitantes eligen al reportar una falla.</p>
         </div>
       </header>
-      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       <div className="stats-grid">
-        <CategoryList setMsg={setMsg} />
-        <LocationList setMsg={setMsg} />
+        <CategoryList notify={toast} />
+        <LocationList notify={toast} />
       </div>
     </section>
   );
 }
 
-async function act(fn: () => Promise<unknown>, ok: string, setMsg: (m: Msg) => void, reload: () => void) {
-  setMsg(null);
+async function act(fn: () => Promise<unknown>, ok: string, notify: Notify, reload: () => void) {
   try {
     await fn();
-    setMsg({ tone: 'ok', text: ok });
+    notify('ok', ok);
     reload();
     return true;
   } catch (e) {
-    setMsg({ tone: 'error', text: errorMessage(e) });
+    notify('error', errorMessage(e));
     return false;
   }
 }
 
-function CategoryList({ setMsg }: { setMsg: (m: Msg) => void }) {
+function CategoryList({ notify }: { notify: Notify }) {
   const { data, reload } = useFetch<Category[]>('/categories');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   async function add(e: FormEvent) {
     e.preventDefault();
     if (await act(() => api.post('/categories', { name, description: description || undefined }),
-      `Categoría "${name}" agregada.`, setMsg, reload)) { setName(''); setDescription(''); }
+      `Categoría "${name}" agregada.`, notify, reload)) { setName(''); setDescription(''); }
   }
   return (
     <section className="panel">
@@ -53,9 +52,9 @@ function CategoryList({ setMsg }: { setMsg: (m: Msg) => void }) {
       <ul className="catalog">
         {data?.map((c) => (
           <li key={c.id}>
-            <div><strong>{c.name}</strong>{c.description && <span className="small muted">{c.description}</span>}</div>
+            <CategoryIcon name={c.name} size={22} /><div><strong>{c.name}</strong>{c.description && <span className="small muted">{c.description}</span>}</div>
             <button className="btn btn-ghost btn-sm" onClick={() => confirm(`¿Eliminar "${c.name}"?`) &&
-              act(() => api.delete(`/categories/${c.id}`), `Categoría "${c.name}" eliminada.`, setMsg, reload)}>
+              act(() => api.delete(`/categories/${c.id}`), `Categoría "${c.name}" eliminada.`, notify, reload)}>
               Eliminar
             </button>
           </li>
@@ -72,14 +71,14 @@ function CategoryList({ setMsg }: { setMsg: (m: Msg) => void }) {
   );
 }
 
-function LocationList({ setMsg }: { setMsg: (m: Msg) => void }) {
+function LocationList({ notify }: { notify: Notify }) {
   const { data, reload } = useFetch<Location[]>('/locations');
   const [building, setBuilding] = useState('');
   const [roomOrArea, setRoom] = useState('');
   async function add(e: FormEvent) {
     e.preventDefault();
     if (await act(() => api.post('/locations', { building, roomOrArea }),
-      `Ubicación "${building}, ${roomOrArea}" agregada.`, setMsg, reload)) { setRoom(''); }
+      `Ubicación "${building}, ${roomOrArea}" agregada.`, notify, reload)) { setRoom(''); }
   }
   return (
     <section className="panel">
@@ -89,7 +88,7 @@ function LocationList({ setMsg }: { setMsg: (m: Msg) => void }) {
           <li key={l.id}>
             <div><strong>{l.building}</strong><span className="small muted">{l.roomOrArea}</span></div>
             <button className="btn btn-ghost btn-sm" onClick={() => confirm(`¿Eliminar "${l.building}, ${l.roomOrArea}"?`) &&
-              act(() => api.delete(`/locations/${l.id}`), 'Ubicación eliminada.', setMsg, reload)}>
+              act(() => api.delete(`/locations/${l.id}`), 'Ubicación eliminada.', notify, reload)}>
               Eliminar
             </button>
           </li>

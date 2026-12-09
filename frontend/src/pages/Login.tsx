@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../api/client';
 import { Alert } from '../components/Feedback';
+import { AuthShell } from '../components/AuthShell';
 import { homeFor } from '../lib/routes';
 
 const DEMO = [
@@ -34,17 +35,9 @@ export function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <section className="auth-intro">
-        <span className="brand-mark brand-mark-lg" aria-hidden>U</span>
-        <h1>UniHelp</h1>
-        <p>
-          ¿Falla el proyector, no hay internet en el laboratorio o se rompió una silla?
-          Repórtalo aquí y sigue su atención hasta que quede resuelto.
-        </p>
-      </section>
-      <section className="auth-card">
-        <h2>Iniciar sesión</h2>
+    <AuthShell>
+        <h2>Inicia sesión</h2>
+        <p className="muted">Usa tu correo institucional.</p>
         <form onSubmit={submit} className="form">
           <label className="field">
             <span>Correo institucional</span>
@@ -56,7 +49,7 @@ export function Login() {
                    onChange={(e) => setPassword(e.target.value)} />
           </label>
           <Alert>{error}</Alert>
-          <button className="btn btn-primary btn-block" disabled={busy}>
+          <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
             {busy ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
@@ -76,7 +69,6 @@ export function Login() {
             </div>
           </div>
         )}
-      </section>
-    </div>
+    </AuthShell>
   );
 }

@@ -26,7 +26,7 @@ export const ACTION_LABEL: Record<string, string> = {
   UPDATED: 'Editó el reporte',
   ASSIGNED: 'Asignó el reporte a',
   TAKEN: 'Tomó el reporte para atenderlo',
-  STATUS_CHANGED: 'Cambió el estado',
+  STATUS_CHANGED: 'Cambió el estado a',
   CANCELLED: 'Canceló el reporte',
   COMMENT: 'Comentó',
   RATED: 'Calificó la atención',
