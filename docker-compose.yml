@@ -1,4 +1,7 @@
-version: '3.8'
+# UniHelp completo: base de datos, API y frontend.
+#   docker compose up -d --build
+#   Frontend: http://localhost:8080   API: http://localhost:3000/api
+# Para desarrollo local solo necesitas el servicio postgres:  docker compose up -d postgres
 
 services:
   postgres:
@@ -10,9 +13,47 @@ services:
       POSTGRES_PASSWORD: unihelp_password
       POSTGRES_DB: unihelp_db
     ports:
-      - "5432:5432"
+      # 5433 en el host porque el 5432 suele estar ocupado por un PostgreSQL instalado en Windows.
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unihelp_user -d unihelp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: unihelp_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://unihelp_user:unihelp_password@postgres:5432/unihelp_db?schema=public
+      JWT_SECRET: ${JWT_SECRET:-cambia_este_secreto_en_produccion_unihelp_2026}
+      PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      UPLOADS_DIR: /app/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+    container_name: unihelp_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
 
 volumes:
   pgdata:
+  uploads:

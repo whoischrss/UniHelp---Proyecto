@@ -1,0 +1,9 @@
+node_modules
+dist
+uploads
+.env
+*.tsbuildinfo
+.agents
+.claude
+.windsurf
+coverage

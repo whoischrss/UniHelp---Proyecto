@@ -1,49 +1,71 @@
-# Guía rápida de configuración y dependencias para UniHelp (Backend)
+# Guía rápida para levantar UniHelp
 
-Este archivo contiene los pasos y requerimientos exactos que tu compañero de equipo necesita ejecutar para levantar el entorno backend y la base de datos del proyecto **UniHelp**.
-
----
-
-## 1. Requisitos previos en el equipo
-Asegúrate de tener instalado en tu computadora:
-- **Node.js** (Versión 18.x o superior) -> Verificar con: `node -v`
-- **Docker y Docker Compose** -> Verificar con: `docker --version` y `docker compose version`
+## Requisitos
+- Node.js 20 o superior  (node -v)
+- Docker Desktop con Docker Compose  (docker --version / docker compose version)
 
 ---
 
-## 2. Pasos de instalación y configuración
+## Opción A — Todo con Docker (lo más fácil, para probar o presentar)
 
-Abre una terminal en la raíz del proyecto y ejecuta los siguientes comandos en orden:
+Desde la raíz del proyecto:
 
-### Paso 1: Levantar la Base de Datos (PostgreSQL en Docker)
-```bash
-docker compose up -d
-```
-*(Esto descargará y levantará PostgreSQL en el puerto `5432` con las credenciales por defecto).*
+    docker compose up -d --build
 
-### Paso 2: Instalar dependencias del Backend
-Entra a la carpeta del backend e instala las dependencias (incluyendo soporte legacy para peer-deps si fuera necesario):
-```bash
-cd backend
-npm install --legacy-peer-deps
-```
+- Frontend:  http://localhost:8080
+- API:       http://localhost:3000/api   (salud: http://localhost:3000/api/health)
 
-### Paso 3: Configurar variables de entorno (.env)
-Crea un archivo denominado `.env` dentro de la carpeta `backend/` con el siguiente contenido exacto:
-```env
-DATABASE_URL="postgresql://unihelp_user:unihelp_password@localhost:5432/unihelp_db?schema=public"
-PORT=3000
-JWT_SECRET="unihelp_super_secret_jwt_key_2026"
-```
+La primera vez aplica las migraciones y crea usuarios de prueba:
 
-### Paso 4: Sincronizar la Base de Datos con Prisma y generar el cliente
-```bash
-npx prisma7 db push
-npx prisma7 generate
-```
+| Rol            | Correo                    | Contraseña       |
+|----------------|---------------------------|------------------|
+| Administrador  | admin@unihelp.edu         | Admin123!        |
+| Técnico        | tecnico@unihelp.edu       | Tecnico123!      |
+| Solicitante    | solicitante@unihelp.edu   | Solicitante123!  |
 
-### Paso 5: Iniciar el servidor backend en modo desarrollo
-```bash
-npm run start:dev
-```
-*(El servidor estará corriendo en `http://localhost:3000`).*
+Para apagar: docker compose down   (agrega -v para borrar también la base de datos)
+
+---
+
+## Opción B — Desarrollo local (recarga automática al editar código)
+
+1) Solo la base de datos en Docker:
+
+    docker compose up -d postgres
+
+   IMPORTANTE: queda en el puerto 5433 del equipo, NO en el 5432.
+   Si tienes PostgreSQL instalado en Windows, ese ocupa el 5432 y Prisma
+   se conectaría al equivocado (error P1000 de autenticación).
+   Si antes levantaste la Opción A, apaga el backend de Docker para liberar
+   el puerto 3000:  docker compose stop backend frontend
+
+2) Backend:
+
+    cd backend
+    copy .env.example .env          (en PowerShell: Copy-Item .env.example .env)
+    npm install --legacy-peer-deps
+    npm run db:migrate              (aplica migraciones)
+    npm run db:seed                 (usuarios y catálogos de prueba)
+    npm run start:dev               -> http://localhost:3000/api
+
+3) Frontend (otra terminal):
+
+    cd frontend
+    npm install
+    npm run dev                     -> http://localhost:5173
+
+   En la pantalla de login aparecen botones con las cuentas de prueba
+   (solo en modo desarrollo).
+
+---
+
+## Comandos útiles (backend)
+
+- npm test                 Pruebas unitarias
+- npm run test:e2e         Pruebas end-to-end (usa la base "unihelp_test", la crea sola)
+- npm run db:migrate:dev   Crear una migración nueva tras cambiar prisma/schema.prisma
+- npm run db:studio        Ver la base de datos en el navegador
+
+Nota: el CLI de Prisma de este proyecto es "prisma7" (Prisma 7). El comando
+"npx prisma" instalado es Prisma 8 (versión rc) y rechaza los comandos de Prisma 7.
+Usa siempre los scripts npm de arriba.
